@@ -205,3 +205,10 @@ model Notification {
   user      User             @relation(fields: [userId], references: [id], onDelete: Cascade)
   @@index([userId, readAt, createdAt])
 }
+
+model RateLimitBucket {
+  key     String   @id
+  count   Int
+  resetAt DateTime
+  @@index([resetAt])
+}
