@@ -69,6 +69,7 @@ model User {
   name            String
   email           String          @unique
   passwordHash    String
+  sessionVersion  Int             @default(0)
   role            UserRole        @default(CANDIDATE)
   headline        String?
   location        String?
