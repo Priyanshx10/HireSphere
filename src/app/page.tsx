@@ -2,12 +2,11 @@
 
 import { useMemo, useState } from "react";
 import {
-  Activity, ArrowDownRight, ArrowRight, ArrowUpRight, Bell, BriefcaseBusiness,
-  Building2, CalendarDays, Check, ChevronDown, CircleHelp, Clock3, FileText,
-  Filter, LayoutDashboard, LogOut, Menu, MessageSquare, MoreHorizontal,
-  Search, Settings, ShieldCheck, Sparkles, Target, Users, X, Zap,
-  Bookmark, MapPin, SlidersHorizontal, Plus, Eye, CheckCircle2, CircleX,
-  TrendingUp, GraduationCap, ChartNoAxesCombined, ClipboardList
+  Activity, ArrowRight, ArrowUpRight, Bell, BriefcaseBusiness, Building2,
+  CalendarDays, Check, Clock3, FileText, Filter, LayoutDashboard, Menu,
+  MessageSquare, MoreHorizontal, Search, Settings, ShieldCheck, Sparkles,
+  Target, Users, X, Bookmark, MapPin, SlidersHorizontal, Plus,
+  CheckCircle2, GraduationCap, ChartNoAxesCombined, ClipboardList
 } from "lucide-react";
 
 type Role = "candidate" | "employer" | "admin";
