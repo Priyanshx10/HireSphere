@@ -4,7 +4,9 @@ import { z } from "zod";
 import { prisma } from "@/lib/prisma";
 import { createSession } from "@/lib/auth";
 import { slugify } from "@/lib/http";
-const bodySchema=z.object({name:z.string().min(2).max(80),email:z.string().email(),password:z.string().min(10).max(128),role:z.enum(["CANDIDATE","EMPLOYER"]).default("CANDIDATE"),companyName:z.string().min(2).max(120).optional(),website:z.string().url().optional(),location:z.string().max(120).optional()});
+import { enforceRateLimit } from "@/lib/rate-limit";
+import { guardMutationOrigin } from "@/lib/security";
+const bodySchema=z.object({name:z.string().min(2).max(80),email:z.string().email(),password:z.string().min(10).max(128),role:z.enum(["CANDIDATE","EMPLOYER"]).default("CANDIDATE"),companyName:z.string().min(2).max(120).optional(),website:z.string().url().refine(v=>["http:","https:"].includes(new URL(v).protocol),"Website must use HTTP or HTTPS.").optional(),location:z.string().max(120).optional()});
 export async function POST(req:NextRequest){
  try{
   const data=bodySchema.parse(await req.json()),email=data.email.toLowerCase();
@@ -21,5 +23,5 @@ export async function POST(req:NextRequest){
   });
   await createSession(user.id);
   return NextResponse.json({user:{id:user.id,name:user.name,email:user.email,role:user.role},message:data.role==="EMPLOYER"?"Account created. Company verification is required before posting jobs.":"Account created successfully."},{status:201});
- }catch(error){if(error instanceof z.ZodError)return NextResponse.json({error:error.issues[0]?.message||"Invalid input."},{status:400});console.error(error);return NextResponse.json({error:"Unable to create account."},{status:500});}
+ }catch(error){if(error instanceof z.ZodError)return NextResponse.json({error:error.issues[0]?.message||"Invalid input."},{status:400});if(typeof error==="object"&&error&&"code"in error&&(error as {code:string}).code==="P2002")return NextResponse.json({error:"An account with this email already exists."},{status:409});console.error(error);return NextResponse.json({error:"Unable to create account."},{status:500});}
 }
