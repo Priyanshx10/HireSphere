@@ -11,8 +11,22 @@ permissions:
 
 jobs:
   quality:
-    name: Schema, types and lint
+    name: Schema, migrations, types and lint
     runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: hiresphere
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d hiresphere"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
     env:
       DATABASE_URL: postgresql://postgres:postgres@localhost:5432/hiresphere?schema=public
       AUTH_SECRET: ci-only-secret-value-that-is-longer-than-thirty-two-characters
@@ -27,6 +41,8 @@ jobs:
         run: npm install
       - name: Validate Prisma schema
         run: npx prisma validate
+      - name: Apply all migrations against PostgreSQL
+        run: npx prisma migrate deploy
       - name: Type check
         run: npx tsc --noEmit
       - name: Lint
