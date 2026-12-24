@@ -1,0 +1,149 @@
+generator client {
+  provider = "prisma-client-js"
+}
+datasource db {
+  provider = "postgresql"
+  url = env("DATABASE_URL")
+}
+enum UserRole { CANDIDATE EMPLOYER ADMIN }
+enum CompanyStatus { PENDING VERIFIED REJECTED SUSPENDED }
+enum MemberRole { OWNER RECRUITER HIRING_MANAGER }
+enum JobStatus { DRAFT PUBLISHED PAUSED CLOSED }
+enum EmploymentType { FULL_TIME PART_TIME CONTRACT INTERNSHIP }
+enum ApplicationStatus { SUBMITTED IN_REVIEW SHORTLISTED INTERVIEW OFFER REJECTED WITHDRAWN }
+enum MessageStatus { SENT DELIVERED READ }
+enum NotificationType { APPLICATION_UPDATE NEW_MESSAGE INTERVIEW COMPANY_VERIFICATION SYSTEM }
+
+model User {
+  id String @id @default(cuid())
+  name String
+  email String @unique
+  passwordHash String
+  role UserRole @default(CANDIDATE)
+  headline String?
+  location String?
+  skills String[] @default([])
+  emailVerifiedAt DateTime?
+  resumeUrl String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  companyMembers CompanyMember[]
+  applications Application[] @relation("CandidateApplications")
+  assignedApps Application[] @relation("AssignedRecruiter")
+  messagesSent Message[] @relation("MessageSender")
+  notifications Notification[]
+  ownedCompanies Company[] @relation("CompanyOwner")
+  @@index([role])
+}
+model Company {
+  id String @id @default(cuid())
+  name String
+  slug String @unique
+  website String?
+  domain String?
+  description String?
+  logoUrl String?
+  status CompanyStatus @default(PENDING)
+  verificationNote String?
+  ownerId String
+  owner User @relation("CompanyOwner", fields: [ownerId], references: [id])
+  members CompanyMember[]
+  jobs Job[]
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  @@index([status])
+}
+model CompanyMember {
+  id String @id @default(cuid())
+  userId String
+  companyId String
+  role MemberRole @default(RECRUITER)
+  active Boolean @default(true)
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  company Company @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+  @@unique([userId, companyId])
+  @@index([companyId, active])
+}
+model Job {
+  id String @id @default(cuid())
+  companyId String
+  title String
+  description String
+  location String?
+  employmentType EmploymentType @default(FULL_TIME)
+  workplace String?
+  salaryMin Int?
+  salaryMax Int?
+  currency String @default("INR")
+  skills String[] @default([])
+  status JobStatus @default(DRAFT)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  company Company @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  applications Application[]
+  @@index([status, createdAt])
+  @@index([companyId, status])
+}
+model Application {
+  id String @id @default(cuid())
+  candidateId String
+  jobId String
+  assignedToId String?
+  status ApplicationStatus @default(SUBMITTED)
+  coverLetter String?
+  resumeUrl String?
+  matchScore Int?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  candidate User @relation("CandidateApplications", fields: [candidateId], references: [id], onDelete: Cascade)
+  job Job @relation(fields: [jobId], references: [id], onDelete: Cascade)
+  assignedTo User? @relation("AssignedRecruiter", fields: [assignedToId], references: [id], onDelete: SetNull)
+  events ApplicationEvent[]
+  conversation Conversation?
+  @@unique([candidateId, jobId])
+  @@index([candidateId, createdAt])
+  @@index([jobId, status])
+  @@index([assignedToId, status])
+}
+model ApplicationEvent {
+  id String @id @default(cuid())
+  applicationId String
+  actorId String?
+  fromStatus ApplicationStatus?
+  toStatus ApplicationStatus
+  note String?
+  createdAt DateTime @default(now())
+  application Application @relation(fields: [applicationId], references: [id], onDelete: Cascade)
+  @@index([applicationId, createdAt])
+}
+model Conversation {
+  id String @id @default(cuid())
+  applicationId String @unique
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  application Application @relation(fields: [applicationId], references: [id], onDelete: Cascade)
+  messages Message[]
+}
+model Message {
+  id String @id @default(cuid())
+  conversationId String
+  senderId String
+  body String
+  status MessageStatus @default(SENT)
+  createdAt DateTime @default(now())
+  conversation Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  sender User @relation("MessageSender", fields: [senderId], references: [id], onDelete: Cascade)
+  @@index([conversationId, createdAt])
+}
+model Notification {
+  id String @id @default(cuid())
+  userId String
+  type NotificationType
+  title String
+  body String
+  readAt DateTime?
+  createdAt DateTime @default(now())
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  @@index([userId, readAt, createdAt])
+}
