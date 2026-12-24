@@ -148,10 +148,6 @@ model Application {
   status      ApplicationStatus @default(SUBMITTED)
   coverLetter String?
   resumeUrl   String?
-  customCv    Json?
-  resumeOriginalName String?
-  resumeMimeType String?
-  resumeSizeBytes Int?
   matchScore  Int?
   createdAt   DateTime          @default(now())
   updatedAt   DateTime          @updatedAt
