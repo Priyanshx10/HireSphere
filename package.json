@@ -45,5 +45,6 @@
     "tsx": "^4.19.2",
     "@eslint/eslintrc": "^3.2.0",
     "@types/pg": "^8.15.6"
-  }
+  },
+  "type": "module"
 }
