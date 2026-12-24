@@ -1,4 +1,4 @@
-name: Frontend CI
+name: HireSphere CI
 
 on:
   push:
@@ -6,11 +6,16 @@ on:
   pull_request:
     branches: [main]
 
+permissions:
+  contents: read
+
 jobs:
-  validate:
+  quality:
+    name: Schema, types and lint
     runs-on: ubuntu-latest
     env:
       DATABASE_URL: postgresql://postgres:postgres@localhost:5432/hiresphere?schema=public
+      AUTH_SECRET: ci-only-secret-value-that-is-longer-than-thirty-two-characters
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -26,5 +31,36 @@ jobs:
         run: npx tsc --noEmit
       - name: Lint
         run: npm run lint
-      - name: Build production app
+
+  production-build:
+    name: Production build
+    runs-on: ubuntu-latest
+    env:
+      DATABASE_URL: postgresql://postgres:postgres@localhost:5432/hiresphere?schema=public
+      AUTH_SECRET: ci-only-secret-value-that-is-longer-than-thirty-two-characters
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Install dependencies
+        run: npm install
+      - name: Build Next.js production output
         run: npm run build
+
+  dependency-audit:
+    name: Dependency security audit
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Install dependencies
+        run: npm install
+      - name: Audit production dependencies
+        run: npm audit --omit=dev --audit-level=high
