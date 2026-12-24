@@ -1,5 +1,5 @@
 import { NextRequest,NextResponse } from "next/server";
-import { createHmac,randomBytes,timingSafeEqual } from "node:crypto";
+import { createPublicKey,randomBytes,verify } from "node:crypto";
 import bcrypt from "bcryptjs";
 import { prisma } from "@/lib/prisma";
 import { createSession } from "@/lib/auth";
@@ -25,7 +25,6 @@ export async function GET(req:NextRequest){
   const keys=await keysResponse.json() as {keys:Array<{kid:string,n:string,e:string,kty:string,alg?:string,use?:string}>};
   const jwk=keys.keys.find(key=>key.kid===header.kid&&key.kty==="RSA");
   if(!jwk)throw new Error("Google signing key was not found.");
-  const {createPublicKey,verify}=await import("node:crypto");
   const publicKey=createPublicKey({key:{kty:"RSA",n:jwk.n,e:jwk.e},format:"jwk"});
   const valid=verify("RSA-SHA256",Buffer.from(parts[0]+"."+parts[1]),publicKey,Buffer.from(parts[2],"base64url"));
   if(!valid)throw new Error("Google identity token signature is invalid.");
