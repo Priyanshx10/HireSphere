@@ -49,8 +49,22 @@ jobs:
         run: npm run lint
 
   production-build:
-    name: Production build
+    name: Production build and runtime smoke test
     runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: hiresphere
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d hiresphere"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
     env:
       DATABASE_URL: postgresql://postgres:postgres@localhost:5432/hiresphere?schema=public
       AUTH_SECRET: ci-only-secret-value-that-is-longer-than-thirty-two-characters
@@ -65,6 +79,23 @@ jobs:
         run: npm install
       - name: Build Next.js production output
         run: npm run build
+      - name: Apply migrations to runtime test database
+        run: npx prisma migrate deploy
+      - name: Smoke test production server and protected API
+        run: |
+          npm run start > /tmp/hiresphere-server.log 2>&1 &
+          SERVER_PID=$!
+          trap "kill $SERVER_PID 2>/dev/null || true" EXIT
+          for attempt in $(seq 1 30); do
+            if curl --silent --fail http://127.0.0.1:3000/api/jobs > /tmp/hiresphere-jobs.json; then
+              break
+            fi
+            sleep 2
+          done
+          node -e "const data=require('/tmp/hiresphere-jobs.json'); if (!Array.isArray(data.jobs)) process.exit(1); console.log('Public jobs API connected to PostgreSQL.')"
+          STATUS=$(curl --silent --output /tmp/hiresphere-protected.json --write-out "%{http_code}" http://127.0.0.1:3000/api/applications)
+          test "$STATUS" = "401"
+          echo "Protected applications API correctly rejects anonymous requests."
 
   dependency-audit:
     name: Dependency security audit
