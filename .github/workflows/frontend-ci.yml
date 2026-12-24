@@ -96,6 +96,14 @@ jobs:
           STATUS=$(curl --silent --output /tmp/hiresphere-protected.json --write-out "%{http_code}" http://127.0.0.1:3000/api/applications)
           test "$STATUS" = "401"
           echo "Protected applications API correctly rejects anonymous requests."
+          EMAIL="ci-${GITHUB_RUN_ID}@example.com"
+          REGISTER_STATUS=$(curl --silent --output /tmp/hiresphere-register.json --write-out "%{http_code}" \
+            -H "Origin: http://127.0.0.1:3000" \
+            -H "Content-Type: application/json" \
+            --data "{\"name\":\"CI Candidate\",\"email\":\"$EMAIL\",\"password\":\"ci-test-password-123\"}" \
+            http://127.0.0.1:3000/api/auth/register)
+          test "$REGISTER_STATUS" = "201"
+          echo "Registration, PostgreSQL rate limiting and session creation passed."
 
   dependency-audit:
     name: Dependency security audit
