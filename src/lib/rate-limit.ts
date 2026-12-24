@@ -10,6 +10,9 @@ function digest(value: string) {
 async function incrementBucket(key: string, windowMs: number) {
   const resetAt = new Date(Date.now() + windowMs);
   const rows = await prisma.$queryRaw<Array<{ count: number; resetAt: Date }>>(Prisma.sql`
+    WITH cleanup AS (
+      DELETE FROM "RateLimitBucket" WHERE "resetAt" < NOW() - INTERVAL '1 day'
+    )
     INSERT INTO "RateLimitBucket" ("key", "count", "resetAt")
     VALUES (${key}, 1, ${resetAt})
     ON CONFLICT ("key") DO UPDATE SET
