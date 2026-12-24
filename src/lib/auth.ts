@@ -58,7 +58,7 @@ export async function getCurrentUser() {
   const token = (await cookies()).get(COOKIE)?.value;
   if (!token) return null;
   try {
-    const { payload } = await jwtVerify(token, key(), { issuer: ISSUER, audience: AUDIENCE });
+    const { payload } = await jwtVerify(token, key(), { issuer: ISSUER, audience: AUDIENCE, algorithms: ["HS256"] });
     if (!payload.sub || typeof payload.sv !== "number") return null;
     const user = await prisma.user.findUnique({
       where: { id: String(payload.sub) },
@@ -68,8 +68,7 @@ export async function getCurrentUser() {
       },
     });
     if (!user || user.sessionVersion !== payload.sv) return null;
-    const { sessionVersion: _sessionVersion, ...safeUser } = user;
-    return safeUser;
+    return { id: user.id, name: user.name, email: user.email, role: user.role, headline: user.headline, location: user.location, skills: user.skills, emailVerifiedAt: user.emailVerifiedAt };
   } catch {
     return null;
   }
