@@ -42,7 +42,7 @@ export async function clearSession() {
   cookieStore.delete(COOKIE);
   if (!token) return;
   try {
-    const { payload } = await jwtVerify(token, key(), { issuer: ISSUER, audience: AUDIENCE });
+    const { payload } = await jwtVerify(token, key(), { issuer: ISSUER, audience: AUDIENCE, algorithms: ["HS256"] });
     if (payload.sub && typeof payload.sv === "number") {
       await prisma.user.updateMany({
         where: { id: payload.sub, sessionVersion: payload.sv },
