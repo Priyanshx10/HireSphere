@@ -3,7 +3,7 @@ import { PrismaClient } from "@prisma/client";
 const prisma = new PrismaClient();
 async function main(){
  const email=process.env.ADMIN_EMAIL?.toLowerCase(),password=process.env.ADMIN_PASSWORD,name=process.env.ADMIN_NAME||"HireSphere Admin";
- if(!email||!password||password.length<14)throw new Error("Set ADMIN_EMAIL and ADMIN_PASSWORD (minimum 14 characters).");
+ if(!email||!password||password.length<14 || Buffer.byteLength(password,"utf8")>72)throw new Error("Set ADMIN_EMAIL and ADMIN_PASSWORD (minimum 14 characters).");
  const passwordHash=await bcrypt.hash(password,12);
  const user=await prisma.user.upsert({where:{email},create:{name,email,passwordHash,role:"ADMIN"},update:{name,passwordHash,role:"ADMIN"}});
  console.log("Admin account provisioned:",user.email);
