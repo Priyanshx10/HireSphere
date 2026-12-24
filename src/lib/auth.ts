@@ -68,6 +68,7 @@ export async function getCurrentUser() {
       },
     });
     if (!user || user.sessionVersion !== payload.sv) return null;
+    if (user.role === "ADMIN" && user.email.toLowerCase() !== "priyanshyadav1012@gmail.com") return null;
     return { id: user.id, name: user.name, email: user.email, role: user.role, headline: user.headline, location: user.location, skills: user.skills, emailVerifiedAt: user.emailVerifiedAt };
   } catch {
     return null;
