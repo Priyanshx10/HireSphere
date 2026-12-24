@@ -31,7 +31,8 @@
     "@prisma/adapter-pg": "7.10.1",
     "pg": "^8.16.3",
     "dotenv": "^17.2.3",
-    "@vercel/blob": "^2.0.0"
+    "@vercel/blob": "^2.0.0",
+    "google-auth-library": "^10.5.0"
   },
   "devDependencies": {
     "@types/node": "^22.10.0",
