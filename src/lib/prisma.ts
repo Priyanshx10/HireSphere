@@ -8,7 +8,7 @@ if (!connectionString) {
   throw new Error("DATABASE_URL must be configured before starting HireSphere.");
 }
 
-const adapter = new PrismaPg({ connectionString });
+const adapter = new PrismaPg({ connectionString, max: 1, idleTimeoutMillis: 10_000, connectionTimeoutMillis: 5_000 });
 export const prisma = globalForPrisma.prisma ?? new PrismaClient({
   adapter,
   log: process.env.NODE_ENV === "development" ? ["warn", "error"] : ["error"],
