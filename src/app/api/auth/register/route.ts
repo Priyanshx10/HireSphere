@@ -9,7 +9,10 @@ import { guardMutationOrigin } from "@/lib/security";
 const bodySchema=z.object({name:z.string().min(2).max(80),email:z.string().email(),password:z.string().min(10).max(128),role:z.enum(["CANDIDATE","EMPLOYER"]).default("CANDIDATE"),companyName:z.string().min(2).max(120).optional(),website:z.string().url().refine(v=>["http:","https:"].includes(new URL(v).protocol),"Website must use HTTP or HTTPS.").optional(),location:z.string().max(120).optional()});
 export async function POST(req:NextRequest){
  try{
-  const data=bodySchema.parse(await req.json()),email=data.email.toLowerCase();
+  const originError=guardMutationOrigin(req);if(originError)return originError;
+  const raw=await req.json(),email=typeof raw?.email==="string"?raw.email.trim().toLowerCase():"unknown";
+  const limited=await enforceRateLimit(req,"register",email,5,60*60*1000);if(limited)return limited;
+  const data=bodySchema.parse({...raw,email});
   if(data.role==="EMPLOYER"&&!data.companyName)return NextResponse.json({error:"Company name is required for employer registration."},{status:400});
   const exists=await prisma.user.findUnique({where:{email}});if(exists)return NextResponse.json({error:"An account with this email already exists."},{status:409});
   const passwordHash=await bcrypt.hash(data.password,12);
