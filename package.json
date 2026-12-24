@@ -23,7 +23,7 @@
     "@prisma/client": "7.10.1",
     "bcryptjs": "^2.4.3",
     "jose": "^5.9.6",
-    "openai": "^4.77.0",
+    "openai": "^7.82.1",
     "pusher": "^5.2.0",
     "pusher-js": "^8.4.0",
     "resend": "^6.51.2",
@@ -46,5 +46,8 @@
     "@eslint/eslintrc": "^3.2.0",
     "@types/pg": "^8.15.6"
   },
-  "type": "module"
+  "type": "module",
+  "engines": {
+    "node": ">=22.0.0"
+  }
 }
