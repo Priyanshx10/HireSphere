@@ -7,8 +7,10 @@ on:
     branches: [main]
 
 jobs:
-  build:
+  validate:
     runs-on: ubuntu-latest
+    env:
+      DATABASE_URL: postgresql://postgres:postgres@localhost:5432/hiresphere?schema=public
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -16,9 +18,14 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 20
+          cache: npm
       - name: Install dependencies
         run: npm install
-      - name: Run lint
+      - name: Validate Prisma schema
+        run: npx prisma validate
+      - name: Type check
+        run: npx tsc --noEmit
+      - name: Lint
         run: npm run lint
       - name: Build production app
         run: npm run build
