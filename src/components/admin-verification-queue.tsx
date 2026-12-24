@@ -4,7 +4,7 @@ import { Check,RefreshCw,X } from "lucide-react";
 type Company={id:string;name:string;website?:string|null;domain?:string|null;status:string;createdAt:string;owner:{name:string;email:string}};
 export function AdminVerificationQueue(){
  const [companies,setCompanies]=useState<Company[]>([]),[error,setError]=useState(""),[busy,setBusy]=useState("");
- async function load(){setError("");const res=await fetch("/api/companies");const data=await res.json();if(!res.ok){setError(data.error||"Could not load companies.");return;}setCompanies(data.companies||[]);}
+ async function load(){const res=await fetch("/api/companies");const data=await res.json();if(!res.ok){setError(data.error||"Could not load companies.");return;}setError("");setCompanies(data.companies||[]);}
  useEffect(()=>{load().catch(()=>setError("Could not load companies."));},[]);
  async function decide(companyId:string,decision:"VERIFIED"|"REJECTED"){setBusy(companyId);setError("");try{const res=await fetch("/api/companies/verify",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({companyId,decision,note:decision==="REJECTED"?"Please provide additional company verification information.":undefined})});const data=await res.json();if(!res.ok)throw new Error(data.error||"Could not update verification.");await load();}catch(err){setError(err instanceof Error?err.message:"Verification update failed.");}finally{setBusy("");}}
  const pending=companies.filter(c=>c.status==="PENDING");
