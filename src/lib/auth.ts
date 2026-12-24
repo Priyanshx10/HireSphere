@@ -37,20 +37,21 @@ export async function createSession(userId: string) {
 export async function clearSession() {
   const cookieStore = await cookies();
   const token = cookieStore.get(COOKIE)?.value;
-  if (token) {
-    try {
-      const { payload } = await jwtVerify(token, key(), { issuer: ISSUER, audience: AUDIENCE });
-      if (payload.sub && typeof payload.sv === "number") {
-        await prisma.user.updateMany({
-          where: { id: payload.sub, sessionVersion: payload.sv },
-          data: { sessionVersion: { increment: 1 } },
-        });
-      }
-    } catch {
-      // An invalid or expired token is still cleared from the browser.
-    }
-  }
+  // Clear the browser cookie first so logout still works if the database is
+  // temporarily unavailable. Server-side revocation is best-effort afterwards.
   cookieStore.delete(COOKIE);
+  if (!token) return;
+  try {
+    const { payload } = await jwtVerify(token, key(), { issuer: ISSUER, audience: AUDIENCE });
+    if (payload.sub && typeof payload.sv === "number") {
+      await prisma.user.updateMany({
+        where: { id: payload.sub, sessionVersion: payload.sv },
+        data: { sessionVersion: { increment: 1 } },
+      });
+    }
+  } catch (error) {
+    console.error("Session revocation failed after cookie deletion", error);
+  }
 }
 
 export async function getCurrentUser() {
