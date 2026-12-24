@@ -10,7 +10,7 @@ async function canAccessConversation(conversationId:string,userId:string,role:st
  const conversation=await prisma.conversation.findUnique({where:{id:conversationId},include:{application:{include:{job:{include:{company:{include:{members:true}}}}}}}});
  if(!conversation)return null;
  const app=conversation.application;
- const allowed=app.candidateId===userId||role==="ADMIN"||app.job.company.members.some(m=>m.userId===userId&&m.active);
+ const allowed=app.candidateId===userId||role==="ADMIN"||app.job.company.members.some(m=>m.userId===userId&&m.active&&(m.role==="OWNER"||m.role==="HIRING_MANAGER"||(m.role==="RECRUITER"&&app.assignedToId===userId)));
  return allowed?conversation:null;
 }
 export async function GET(req:NextRequest){try{const user=await requireUser(),conversationId=req.nextUrl.searchParams.get("conversationId");if(!conversationId)return NextResponse.json({error:"conversationId is required."},{status:400});const conversation=await canAccessConversation(conversationId,user.id,user.role);if(!conversation)return NextResponse.json({error:"Conversation not found."},{status:404});const messages=await prisma.message.findMany({where:{conversationId},include:{sender:{select:{id:true,name:true,role:true}}},orderBy:{createdAt:"asc"},take:100});return NextResponse.json({messages});}catch(error){if(error instanceof AuthError)return NextResponse.json({error:error.message},{status:error.status});return NextResponse.json({error:"Unable to load messages."},{status:500});}}
