@@ -14,7 +14,7 @@ All-in-one job marketplace and career management platform.
 
 ## Local setup
 
-1. Install Node.js 20.9+.
+1. Install Node.js 22 LTS or newer.
 2. Copy `.env.example` to `.env`.
 3. Set `DATABASE_URL` (pooled app connection), optional `DIRECT_URL` (direct migration connection), and a cryptographically random `AUTH_SECRET` of at least 32 characters.
 4. Install dependencies and apply migrations:
@@ -85,4 +85,4 @@ The Next.js build generates the Prisma client but does not apply database migrat
 
 ## Known production gaps
 
-Email verification and password reset flows are not implemented yet. Email delivery is best-effort notification delivery, not an account-verification system. Before public launch, add verified email ownership, password recovery, an invitation acceptance flow for recruiter membership, abuse monitoring, rate-limit bucket retention/cleanup, audit logging, and automated integration/security tests. External providers must be configured and tested; missing credentials mean those optional integrations are not active.
+Email verification and password reset flows are not implemented yet. Email delivery is best-effort notification delivery, not an account-verification system. Before public launch, add verified email ownership, password recovery, an invitation acceptance flow for recruiter membership, abuse monitoring, audit logging, and automated integration/security tests. External providers must be configured and tested; missing credentials mean those optional integrations are not active.
