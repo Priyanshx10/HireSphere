@@ -6,7 +6,7 @@ import { createSession } from "@/lib/auth";
 import { slugify } from "@/lib/http";
 import { enforceRateLimit } from "@/lib/rate-limit";
 import { guardMutationOrigin } from "@/lib/security";
-const bodySchema=z.object({name:z.string().min(2).max(80),email:z.string().email(),password:z.string().min(10).max(128),role:z.enum(["CANDIDATE","EMPLOYER"]).default("CANDIDATE"),companyName:z.string().min(2).max(120).optional(),website:z.string().url().refine(v=>["http:","https:"].includes(new URL(v).protocol),"Website must use HTTP or HTTPS.").optional(),location:z.string().max(120).optional()});
+const bodySchema=z.object({name:z.string().min(2).max(80),email:z.string().email(),password:z.string().min(10).max(72).refine(value=>Buffer.byteLength(value,"utf8")<=72,"Password must be at most 72 UTF-8 bytes."),role:z.enum(["CANDIDATE","EMPLOYER"]).default("CANDIDATE"),companyName:z.string().min(2).max(120).optional(),website:z.string().url().refine(v=>["http:","https:"].includes(new URL(v).protocol),"Website must use HTTP or HTTPS.").optional(),location:z.string().max(120).optional()});
 export async function POST(req:NextRequest){
  try{
   const originError=guardMutationOrigin(req);if(originError)return originError;
