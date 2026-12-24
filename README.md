@@ -68,7 +68,7 @@ Employer sign-up creates a company with `PENDING` status. A platform administrat
 - Configure Pusher credentials to enable live message delivery. Messages are persisted in PostgreSQL without Pusher too.
 - Configure Resend and a verified sender domain to deliver email notifications. In-app notifications are persisted regardless.
 - Configure OpenAI to enable AI-generated match explanations. Without it, the API returns a skills-overlap score.
-- Admin accounts must be provisioned securely by an operator directly in the database; public registration cannot select the ADMIN role.
+- Admin accounts must be provisioned securely by an operator. Set `ADMIN_EMAIL`, `ADMIN_PASSWORD` (14+ characters), and optional `ADMIN_NAME`, then run `npm run admin:create`. Public registration cannot select the ADMIN role.
 
 ## Security and remaining hardening
 
