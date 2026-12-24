@@ -1,0 +1,13 @@
+"use client";
+import { FormEvent,useEffect,useState } from "react";
+import Pusher from "pusher-js";
+type Message={id:string;body:string;createdAt:string|Date;sender:{id:string;name:string;role:string}};
+export function MessageThread({conversationId,currentUserId}:{conversationId:string;currentUserId:string}){
+ const [messages,setMessages]=useState<Message[]>([]),[body,setBody]=useState(""),[error,setError]=useState("");
+ useEffect(()=>{let active=true;fetch("/api/messages?conversationId="+encodeURIComponent(conversationId)).then(r=>r.json()).then(d=>{if(active&&Array.isArray(d.messages))setMessages(d.messages);}).catch(()=>setError("Could not load conversation."));
+ const key=process.env.NEXT_PUBLIC_PUSHER_KEY,cluster=process.env.NEXT_PUBLIC_PUSHER_CLUSTER;
+ if(key&&cluster){const pusher=new Pusher(key,{cluster,channelAuthorization:{endpoint:"/api/realtime/auth",transport:"ajax"}});const channel=pusher.subscribe("private-conversation-"+conversationId);channel.bind("new-message",(message:Message)=>setMessages(old=>old.some(m=>m.id===message.id)?old:[...old,message]));return()=>{active=false;channel.unbind_all();pusher.unsubscribe("private-conversation-"+conversationId);pusher.disconnect();};}
+ return()=>{active=false;};},[conversationId]);
+ async function send(e:FormEvent){e.preventDefault();if(!body.trim())return;setError("");const res=await fetch("/api/messages",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({conversationId,body})});const data=await res.json();if(!res.ok){setError(data.error||"Message could not be sent.");return;}setMessages(old=>old.some(m=>m.id===data.message.id)?old:[...old,data.message]);setBody("");}
+ return <section style={{border:"1px solid #e8eeea",borderRadius:14,background:"#fff",padding:16}}><div style={{maxHeight:360,overflowY:"auto",display:"grid",gap:10}}>{messages.map(m=><div key={m.id} style={{justifySelf:m.sender.id===currentUserId?"end":"start",maxWidth:"82%",background:m.sender.id===currentUserId?"#eaf4ee":"#f3f5f3",padding:"10px 12px",borderRadius:11,fontSize:12}}><div style={{fontWeight:800,fontSize:10,marginBottom:4}}>{m.sender.name}</div>{m.body}</div>)}</div><form onSubmit={send} style={{display:"flex",gap:8,marginTop:14}}><input value={body} onChange={e=>setBody(e.target.value)} placeholder="Write a message…" maxLength={4000} style={{flex:1,minWidth:0,padding:11,border:"1px solid #e5ebe7",borderRadius:9,fontSize:12}}/><button type="submit" style={{padding:"0 16px",border:0,borderRadius:9,background:"#176b52",color:"#fff",fontWeight:800,fontSize:11}}>Send</button></form>{error&&<p style={{fontSize:10,color:"#b44848"}}>{error}</p>}</section>;
+}
